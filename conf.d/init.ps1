@@ -1,7 +1,5 @@
 # 1. 导入模块
-Import-Module Terminal-Icons
 Import-Module posh-git
-Import-Module PSFzf
 
 # 2. 配置 Git 补全 (仅补全，不修改 Prompt)
 $GitPromptSettings.EnablePromptStatus = $false
@@ -36,11 +34,6 @@ $GitPromptSettings.EnablePromptStatus = $false
 #     Set-PSReadLineKeyHandler -Key Tab -Function AcceptSuggestion
 # }
 
-if (Get-Module -Name PSFzf) {
-    # 绑定 FZF 快捷键
-    Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
-}
-
 # 这里的 Invoke-Expression 对应 Fish 的 eval
 if (Get-Command starship -ErrorAction SilentlyContinue) {
     Invoke-Expression (&starship init powershell)
@@ -54,16 +47,8 @@ if (Get-Command zoxide -ErrorAction SilentlyContinue) {
 #     Invoke-Expression (& { (atuin init powershell | Out-String) })
 # }
 
-# FZF 配置 (对应 fzf.fish)
-if (Get-Module PSFzf) {
-    # 对应 fd.fish 中的 FZF_DEFAULT_COMMAND
-    $env:FZF_DEFAULT_COMMAND = "fd --hidden --follow --exclude .git"
-    $env:FZF_CTRL_T_COMMAND = $env:FZF_DEFAULT_COMMAND
-    $env:FZF_ALT_C_COMMAND = "fd --type d --hidden --follow --exclude .git"
-    
-    # 绑定按键 (Ctrl+T, Ctrl+R 等)
-    Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
-}
+# 独立运行 fzf 时仍用 fd 搜索文件
+$env:FZF_DEFAULT_COMMAND = "fd --hidden --follow --exclude .git"
 
 # 初始化 Carapace
 if (Get-Command carapace -ErrorAction SilentlyContinue) {

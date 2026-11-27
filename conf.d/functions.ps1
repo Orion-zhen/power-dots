@@ -1,4 +1,4 @@
-# 对应 pyvenv.fish
+﻿# 对应 pyvenv.fish
 function pyvenv {
     param([string]$Name = ".venv")
     if (Test-Path $Name) {
@@ -73,70 +73,4 @@ function unprx {
     Remove-Item Env:\HTTP_PROXY -ErrorAction SilentlyContinue
     Remove-Item Env:\HTTPS_PROXY -ErrorAction SilentlyContinue
     Write-Host "Proxy unset" -ForegroundColor Yellow
-}
-
-function Install-WinGetWithTUI {
-    <#
-    .SYNOPSIS
-        Winget TUI 安装器。
-    .DESCRIPTION
-        直接解析 winget.exe 的文本输出，避开 Find-WinGetPackage 的性能黑洞。
-        速度提升 10 倍以上。
-    #>
-    param(
-        [Parameter(Mandatory=$true, Position=0)]
-        [string]$Query
-    )
-
-    # 1. 设置编码，防止中文乱码 (根据系统可能不需要，但加上保险)
-    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-
-    Write-Host "🔍 正在搜索 '$Query' ..." -ForegroundColor Cyan
-
-    # 2. 直接调用 winget.exe 获取纯文本，速度最快
-    # --accept-source-agreements 避免首次运行的弹窗卡住脚本
-    $rawOutput = winget search $Query --accept-source-agreements 2>&1
-
-    # 3. 快速解析文本
-    # winget 的输出格式通常是：Name (空格) Id (空格) Version (空格) Source
-    # 我们跳过表头（前2-3行），用正则提取
-    $results = $rawOutput | ForEach-Object {
-        $line = $_.ToString().Trim()
-        
-        # 简单的正则：匹配至少两个空格作为分隔符
-        # 捕获组: 1=Name, 2=Id, 3=Version, 4=Source(可选)
-        if ($line -match '^(.+?)\s{2,}(.+?)\s{2,}(.+?)(?:\s{2,}(.+))?$') {
-            $name = $matches[1]
-            $id   = $matches[2]
-            
-            # 过滤掉表头（Name 和 Id 相同的行，或者分隔线）
-            if ($name -ne 'Name' -and $name -notmatch '^-+$') {
-                [PSCustomObject]@{
-                    Name    = $name
-                    Id      = $id
-                    Version = $matches[3]
-                    Source  = if ($matches[4]) { $matches[4] } else { "Unknown" }
-                }
-            }
-        }
-    }
-
-    if (-not $results) {
-        Write-Warning "未找到与 '$Query' 相关的包，或解析失败。"
-        return
-    }
-
-    # 4. TUI 展示
-    $selected = $results | Out-ConsoleGridView -Title "WinGet 搜索: '$Query'" -OutputMode Single
-
-    # 5. 安装逻辑
-    if ($selected) {
-        Write-Host "🚀 正在安装: $($selected.Name)" -ForegroundColor Green
-
-        $installCmd = "winget install --id '$($selected.Id)' -e" # -e 表示精确匹配 ID
-        Invoke-Expression $installCmd
-    }
-    # else {
-    #     Write-Host "❌ 用户取消了操作。" -ForegroundColor Yellow
-    # }
 }

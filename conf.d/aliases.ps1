@@ -45,6 +45,3 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
     function ll { Get-ChildItem -Verbose $args }
     function la { Get-ChildItem -Force $args }
 }
-
-# 设置一个简短的别名，比如 'winstall' 或 'ws'
-Set-Alias -Name winstall -Value Install-WinGetWithTUI
